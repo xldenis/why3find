@@ -220,12 +220,12 @@ let iter_module cenv ~scope (m : Why3.Pmodule.pmodule) =
       let thy = mi.mi_mod.mod_theory in
       add_used cenv thy ;
       let clones = ref [] in
-      Wutil.iter_mi (add_clone cenv m.mod_local clones) mi ;
+      Wutil.iter_mi (add_clone cenv m.mod_intf.mod_local clones) mi ;
       add_instance cenv scope thy !clones
     | Uuse m -> add_used cenv m.mod_theory
     | Udecl d -> Wutil.iter_pdecl (add_decl cenv) d
     | Umeta _ -> ()
-  in List.iter (walk scope) m.mod_units
+  in List.iter (walk scope) m.mod_intf.mod_units
 
 let iter_theory cenv ~scope thy =
   try
@@ -393,8 +393,8 @@ let pns_find_xs ns qid =
   try [(Why3.Pmodule.ns_find_xs ns qid).xs_name] with Not_found -> []
 
 let pns_find pm kind qid =
-  let ns = pm.Why3.Pmodule.mod_export in
-  let tns = pm.mod_theory.th_export in
+  let ns = Why3.Pmodule.mod_export_intf pm in
+  let tns = (Why3.Pmodule.mod_theory pm).th_export in
   match kind with
   | 't' -> pns_find_ts ns tns qid
   | 'v' -> pns_find_rs ns tns qid

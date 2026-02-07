@@ -291,7 +291,7 @@ let rec add_munit henv (hs : signature) (m : Pmodule.mod_unit) : signature =
   | Umeta _ -> hs
 
 let module_signature henv (pm : Pmodule.pmodule) : signature =
-  List.fold_left (add_munit henv) empty pm.mod_units
+  List.fold_left (add_munit henv) empty pm.mod_intf.mod_units
 
 (* -------------------------------------------------------------------------- *)
 (* --- Signature                                                          --- *)

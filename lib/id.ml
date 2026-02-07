@@ -306,7 +306,7 @@ let find_pdecl id (pd : Why3.Pdecl.pdecl) =
 let find thy id : decl =
   match Why3.Pmodule.restore_module thy with
   | m ->
-    find_pdecl id (Why3.Ident.Mid.find id m.mod_known)
+    find_pdecl id (Why3.Ident.Mid.find id (Why3.Pmodule.mod_known_intf m))
   | exception Not_found ->
     find_decl id (Why3.Ident.Mid.find id thy.th_known)
 

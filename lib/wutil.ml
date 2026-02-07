@@ -111,7 +111,8 @@ let iter_sm f (sm : Theory.symbol_map) =
 (* -------------------------------------------------------------------------- *)
 
 let pp_thy fmt (th : Theory.theory) = Id.pp fmt th.th_name
-let pp_mod fmt (m : Pmodule.pmodule) = pp_thy fmt m.mod_theory
+let pp_mod0 fmt (m : Pmodule.pmodule0) = pp_thy fmt m.mod_theory
+let pp_mod fmt (m : Pmodule.pmodule) = pp_mod0 fmt m.mod_intf
 
 let pp_decl fmt (d : Decl.decl) =
   match d.d_node with
@@ -182,13 +183,13 @@ let pp_pdecl fmt (d : Pdecl.pdecl) =
 let rec pp_munit fmt (m : Pmodule.mod_unit) =
   match m with
   | Umeta(m,_) -> Format.fprintf fmt "@ meta %s" m.meta_name
-  | Uuse m -> Format.fprintf fmt "@ use %a" pp_mod m
+  | Uuse m -> Format.fprintf fmt "@ use %a" pp_mod0 m
   | Uscope(s,ms) ->
     Format.fprintf fmt "@ @[<v 0>@[<v 2>scope %s {" s ;
     List.iter (pp_munit fmt) ms ;
     Format.fprintf fmt "@]@ }@]"
   | Uclone mi ->
-    Format.fprintf fmt "@ @[<v 0>@[<v 2>clone %a {" pp_mod mi.mi_mod ;
+    Format.fprintf fmt "@ @[<v 0>@[<v 2>clone %a {" pp_mod0 mi.mi_mod ;
     iter_mi (fun a b ->
         Format.fprintf fmt "@ %a -> %a ;" Id.pp a Id.pp b
       ) mi ;
@@ -198,7 +199,7 @@ let rec pp_munit fmt (m : Pmodule.mod_unit) =
 let pp_module fmt (m : Pmodule.pmodule) =
   begin
     Format.fprintf fmt "@[<hv 0>@[<hv 2>module %a {" pp_mod m ;
-    List.iter (pp_munit fmt) m.mod_units ;
+    List.iter (pp_munit fmt) m.mod_intf.mod_units ;
     Format.fprintf fmt "@]@ }@]" ;
   end
 
