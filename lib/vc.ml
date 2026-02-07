@@ -241,6 +241,7 @@ let window ~file thy chunks =
         min p1 q1, max p2 q2
       else locate p lines
     in
+    let max_dist = max 20 (q - p + 1) in
     let hp = ref p in
     let hq = ref q in
     let chunks =
@@ -249,6 +250,7 @@ let window ~file thy chunks =
            let cp = Range.first_line chunk.range in
            let cq = Range.last_line chunk.range in
            u <= cp && cq <= v &&
+           (chunk.kind = Goal || (cp <= q + max_dist && cq >= p - max_dist)) &&
            begin
              hp := min !hp cp ;
              hq := max !hq cq ;
@@ -297,6 +299,7 @@ type style = Comment | Kind of kind | Text
 type cursor = {
   text : string ;
   context : int ;
+  comments : bool ;
   mutable edge : bool ;
   mutable style : style ;
   mutable comment : int ;
@@ -377,12 +380,12 @@ let skip cursor pos =
     | '\n' ->
       cursor.pos <- Range.after cursor.pos c ;
       cursor.offset <- succ k ;
-    | '(' when comment_mult cursor.text k ->
+    | '(' when cursor.comments && comment_mult cursor.text k ->
       move cursor 3 ;
-    | '(' when comment_start cursor.text k ->
+    | '(' when cursor.comments && comment_start cursor.text k ->
       cursor.comment <- succ cursor.comment ;
       move cursor 2 ;
-    | '*' when comment_end cursor.text k ->
+    | '*' when cursor.comments && comment_end cursor.text k ->
       cursor.comment <- pred cursor.comment ;
       move cursor 2 ;
     | _ ->
@@ -412,19 +415,19 @@ let print cursor ?(endline=true) pos =
             Format.print_char c ;
             lino cursor ;
             (* no-comment *)
-          | '(' when comment_mult cursor.text k ->
+          | '(' when cursor.comments && comment_mult cursor.text k ->
             move cursor 3 ;
             cursor.edge <- true ;
             Format.print_string "(*)" ;
             (* comment start *)
-          | '(' when comment_start cursor.text k ->
+          | '(' when cursor.comments && comment_start cursor.text k ->
             move cursor 2 ;
             cursor.edge <- true ;
             if cursor.comment = 0 then open_style cursor Comment ;
             cursor.comment <- succ cursor.comment ;
             Format.print_string "(*"
           (* comment end *)
-          | '*' when comment_end cursor.text k ->
+          | '*' when cursor.comments && comment_end cursor.text k ->
             move cursor 2 ;
             cursor.edge <- true ;
             Format.print_string "*)" ;
@@ -481,8 +484,17 @@ let rec decorate cursor head tail =
 (* ---  Source File Detection                                             --- *)
 (* -------------------------------------------------------------------------- *)
 
+let rec find_goal_loc (t : Why3.Term.term) =
+  match t.t_node with
+  | Tbinop(Timplies,_,p) -> find_goal_loc p
+  | Tquant(Tforall,bnd) ->
+    let _,_,p = Term.t_open_quant bnd in find_goal_loc p
+  | Tlet(_,fb) ->
+    let _,t = Term.t_open_bound fb in find_goal_loc t
+  | _ -> find_loc t
+
 let source_file task =
-  try find_loc (Tsk.task_goal_fmla task) ; None
+  try find_goal_loc (Tsk.task_goal_fmla task) ; None
   with Loc pos -> let f,_,_,_,_ = Loc.get pos in Some f
 
 (* -------------------------------------------------------------------------- *)
@@ -495,8 +507,9 @@ let highlight ~file ~context thy task =
     Format.printf "@{<orange>[%s:%a%a]@}@\n"
       file pp_range (w.g1,w.g2) pp_expl task ;
     let text = Utils.readfile ~file in
+    let comments = Filename.check_suffix file ".mlw" in
     let cursor = {
-      text ; context ; offset = 0 ; pos = Range.start ;
+      text ; context ; comments ; offset = 0 ; pos = Range.start ;
       edge = false ; comment = 0 ; style = Text ;
     } in
     try
