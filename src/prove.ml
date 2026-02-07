@@ -223,6 +223,12 @@ let prove_goal ~file ~hammer ~results ~force buffer theory gname goal hint =
                Vc.highlight ~file ~context
                  (Session.theory theory)
                  (Session.goal_task g)
+             | `SourceContext context when Utils.tty && context >= 0 ->
+               let task = Session.goal_task g in
+               let file = match Vc.source_file task with
+                 | Some f -> f | None -> file in
+               Vc.highlight ~file ~context
+                 (Session.theory theory) task
              | `Tasks -> Vc.dump ~file (Session.goal_task g)
              | _ -> Format.printf "  %a@." Session.pp_goal g
         ) crc ;
@@ -353,7 +359,7 @@ let report_hypotheses henv ~lib (ths : Th.theory list) =
 (* --- Proof Logger                                                       --- *)
 (* -------------------------------------------------------------------------- *)
 
-type results = [ `Default | `Modules | `Theories | `Goals | `Proofs | `Tasks | `Context of int ]
+type results = [ `Default | `Modules | `Theories | `Goals | `Proofs | `Tasks | `Context of int | `SourceContext of int ]
 
 let report ~(results:results) henv ~lib proofs =
   begin
@@ -377,7 +383,7 @@ let report ~(results:results) henv ~lib proofs =
         Format.printf "Library %s: %t@."
           path (Crc.pp_checked ~stuck:!stuck ~proved:!proved) ;
         List.iter (report_signature henv ~lib) ths
-      | `Theories | `Goals | `Proofs | `Tasks | `Context _ ->
+      | `Theories | `Goals | `Proofs | `Tasks | `Context _ | `SourceContext _ ->
         List.iter
           (fun (th,goals) ->
              let thy = Session.theory th in
@@ -389,7 +395,7 @@ let report ~(results:results) henv ~lib proofs =
                (Crc.pp_checked ~stuck:s ~proved:p) ;
              begin
                match results with
-               | `Default | `Modules | `Theories | `Tasks | `Context _ -> ()
+               | `Default | `Modules | `Theories | `Tasks | `Context _ | `SourceContext _ -> ()
                | `Goals ->
                  List.iter
                    (fun (g,c) ->

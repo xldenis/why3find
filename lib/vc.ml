@@ -478,6 +478,14 @@ let rec decorate cursor head tail =
     decorate cursor next tail
 
 (* -------------------------------------------------------------------------- *)
+(* ---  Source File Detection                                             --- *)
+(* -------------------------------------------------------------------------- *)
+
+let source_file task =
+  try find_loc (Tsk.task_goal_fmla task) ; None
+  with Loc pos -> let f,_,_,_,_ = Loc.get pos in Some f
+
+(* -------------------------------------------------------------------------- *)
 (* ---  Highlighting Ranges                                               --- *)
 (* -------------------------------------------------------------------------- *)
 

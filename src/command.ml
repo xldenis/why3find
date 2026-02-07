@@ -588,7 +588,9 @@ let () = register ~name:"prove" ~args:"[OPTIONS] PATH..."
       let set m v () = m := v in
       let add r p = r := p :: !r in
       let context n = results := `Context n in
+      let source_context n = results := `SourceContext n in
       let failed () = context 2 in
+      let source_failed () = source_context 2 in
       parse argv
         begin
           Wenv.options () @
@@ -599,6 +601,7 @@ let () = register ~name:"prove" ~args:"[OPTIONS] PATH..."
             "-r", Arg.Unit (set mode `Replay), "replay proofs (no update)";
             "-m", Arg.Unit (set mode `Minimize), "minimize proofs (or update)";
             "-x", Arg.Unit failed, "show context on failed proof (tty only)";
+            "-xs", Arg.Unit source_failed, "show source spans on failed proof (tty only)";
             "-X", Arg.Unit (set results `Tasks), "show task on failed proof" ;
             "-i", Arg.Set ide, "run Why3 IDE on failed proof (implies -s)";
             "-s", Arg.Set session, "save why3 session";
@@ -612,6 +615,7 @@ let () = register ~name:"prove" ~args:"[OPTIONS] PATH..."
             "--goals", Arg.Unit (set results `Goals), "list results by goals";
             "--proofs", Arg.Unit (set results `Proofs), "list proofs by goals";
             "--context", Arg.Int context, "<n> show n-lines context on failed proof (tty only, default 2)";
+            "--source-context", Arg.Int source_context, "<n> show n-lines source span context on failed proof (tty only, default 2)";
             "--stdlib", Arg.Set Prove.stdlib, "report hypotheses from stdlib";
             "--extern", Arg.Set Prove.externals, "report also external symbols";
             "--builtin", Arg.Set Prove.builtins, "report also builtin symbols";
